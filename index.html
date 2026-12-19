@@ -36,6 +36,13 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;cursor:pointer}
 .slot{width:46px;height:46px;flex:0 0 46px;border-radius:12px;border:3px solid transparent;color:#fff;font-size:9px;text-shadow:0 1px 2px #000;padding:2px}
 .slot.sel{border-color:#fff;transform:translateY(-4px)}
 #msg{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 13px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;white-space:nowrap}
+.field{width:100%;padding:13px 14px;margin:8px 0;border-radius:14px;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.94);color:#123;font:inherit;font-weight:700;text-align:center}
+details{margin-top:12px;text-align:left;background:rgba(0,0,0,.25);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.5}
+summary{cursor:pointer;font-weight:800;text-align:center}
+details button{width:100%;padding:11px;margin-top:6px;background:#19a974;color:#fff}
+#rotate{display:none;position:fixed;inset:0;z-index:50;background:#073b2a;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:22px;font-weight:800}
+@media(orientation:portrait) and (max-width:900px){#rotate{display:flex}}
+@media(max-height:500px){.card{padding:14px 18px;max-height:96vh;overflow:auto}.logo{font-size:30px}h1{font-size:34px}.sub{margin-bottom:8px;font-size:14px}#play{padding:12px}.how{display:none}}
 @media(max-width:560px){#actions{grid-template-columns:58px 58px}.act{height:58px}#joy{width:104px;height:104px}#stick{left:28px;top:28px;width:48px;height:48px}}
 </style>
 </head>
@@ -46,13 +53,22 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;cursor:pointer}
     <div class="logo">🧱🌴</div>
     <h1>Codó em Blocos</h1>
     <p class="sub">Explore Codó: avenidas, praças, Matriz, estação, rios Itapecuru e Codozinho, Balneário Cabralzinho, hospital, UPA e Prefeitura.</p>
+    <input class="field" id="playerName" maxlength="16" placeholder="Seu nome no jogo (ex.: Jardel)" autocomplete="off">
     <button id="play">▶ Jogar</button>
+    <details id="serverBox">
+      <summary>🌐 Multiplayer (servidor Google)</summary>
+      <p>Para jogar junto com a família, cole aqui o link do servidor (Apps Script). Sem link, o jogo funciona sozinho (solo). Quem receber o link do jogo já com o servidor não precisa colar nada.</p>
+      <input class="field" id="serverUrl" placeholder="Cole o link do servidor aqui" autocomplete="off">
+      <button id="saveServer" type="button">Salvar servidor</button>
+      <p id="serverState"></p>
+    </details>
     <p class="how">🕹️ Joystick para andar · arraste a tela para olhar<br>⛏️ Quebrar · 🧱 Colocar bloco · 🪽 Voar · ⬆ Pular</p>
     <div class="credit">Criado por Jardel da Silva e Silva · Codó/MA</div>
   </div>
 </section>
+<div id="rotate">📱➡️ Vire o celular deitado<br><small>Codó em Blocos é jogado na horizontal</small></div>
 <div id="hud">
-  <div id="top"><div class="pill">🧱 Codó em Blocos</div><div><button id="reset">Novo mundo</button> <button id="menu">Menu</button></div></div>
+  <div id="top"><div class="pill" id="netStatus">🧱 Codó em Blocos · solo</div><div><button id="reset">Novo mundo</button> <button id="menu">Menu</button></div></div>
   <div id="cross">+</div><div id="msg"></div>
   <div id="joy"><div id="stick"></div></div>
   <div id="actions">
@@ -290,8 +306,126 @@ function load(){
 }
 if(!load()){generate();save()}
 
-// Estrutura pronta para multiplayer futuro: hoje solo, sem prometer online.
-var Net={mode:'solo',connect:function(){},sendEdit:function(){},onEdit:function(){}};
+
+// ===== Multiplayer pelo método do vídeo: Google Sheets = banco, Apps Script = servidor =====
+// Sem servidor configurado: solo. Com servidor: presença, posições e blocos sincronizados.
+var Net=(function(){
+ var qs=new URLSearchParams(location.search);
+ var url=(qs.get('servidor')||localStorage.getItem('codo-servidor')||'').trim();
+ var name=(qs.get('nome')||localStorage.getItem('codo-nome')||'').trim();
+ var id=localStorage.getItem('codo-jogador-id');
+ if(!id){id='j'+Math.random().toString(36).slice(2,10);try{localStorage.setItem('codo-jogador-id',id)}catch(e){}}
+ var colors=['#dc2626','#2563eb','#16a34a','#9333ea','#f97316','#ec4899','#0891b2','#eab308'];
+ var color=colors[Math.abs(id.split('').reduce(function(a,c){return a+c.charCodeAt(0)},0))%colors.length];
+ var seq=0,started=false,synced=false,queue=[],avatars={},pollTimer=null,posTimer=null,online=false;
+ function status(t){var el=document.getElementById('netStatus');if(el)el.textContent=t}
+ function post(body){
+   return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
+     .then(function(r){return r.json()});
+ }
+ function nameSprite(text,col){
+   var cv=document.createElement('canvas');cv.width=384;cv.height=96;var g=cv.getContext('2d');
+   g.fillStyle='rgba(0,0,0,.55)';if(g.roundRect){g.beginPath();g.roundRect(42,14,300,62,28);g.fill()}else g.fillRect(42,14,300,62);
+   g.fillStyle=col;g.beginPath();g.arc(82,45,17,0,7);g.fill();
+   g.fillStyle='#fff';g.font='900 38px system-ui';g.textAlign='center';g.textBaseline='middle';
+   g.fillText(text.slice(0,16),212,47);
+   var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthTest:false}));
+   sp.scale.set(2.6,.65,1);return sp;
+ }
+ function makeAvatar(pl){
+   var grp=new THREE.Group();
+   var body=new THREE.Mesh(new THREE.BoxGeometry(.62,.78,.34),new THREE.MeshLambertMaterial({color:pl.cor||'#2563eb'}));
+   body.position.y=.95;grp.add(body);
+   var head=new THREE.Mesh(new THREE.BoxGeometry(.46,.46,.46),new THREE.MeshLambertMaterial({color:0xf2c48d}));
+   head.position.y=1.62;grp.add(head);
+   var cap=new THREE.Mesh(new THREE.BoxGeometry(.52,.14,.52),new THREE.MeshLambertMaterial({color:pl.cor||'#2563eb'}));
+   cap.position.y=1.9;grp.add(cap);
+   [-.42,.42].forEach(function(dx){
+     var arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.68,.22),new THREE.MeshLambertMaterial({color:pl.cor||'#2563eb'}));
+     arm.position.set(dx,.98,0);grp.add(arm);
+     var leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.56,.26),new THREE.MeshLambertMaterial({color:0x334155}));
+     leg.position.set(dx*.55,.28,0);grp.add(leg);
+   });
+   var tag=nameSprite(pl.nome||'Jogador',pl.cor||'#2563eb');tag.position.y=2.35;grp.add(tag);
+   grp.position.set(pl.x||0,(pl.y||3)-1.62,pl.z||0);
+   scene.add(grp);
+   return {grp:grp,tx:grp.position.x,ty:grp.position.y,tz:grp.position.z,yaw:pl.yaw||0};
+ }
+ function applyPlayers(list){
+   var seen={},count=0;
+   (list||[]).forEach(function(pl){
+     if(!pl||pl.id===id)return;seen[pl.id]=1;count++;
+     var a=avatars[pl.id];
+     if(!a){avatars[pl.id]=makeAvatar(pl);msg('👋 '+(pl.nome||'Jogador')+' entrou')}
+     else{a.tx=+pl.x;a.ty=(+pl.y)-1.62;a.tz=+pl.z;a.yaw=+pl.yaw||0}
+   });
+   Object.keys(avatars).forEach(function(k){
+     if(!seen[k]){scene.remove(avatars[k].grp);delete avatars[k]}
+   });
+   status('🌐 Online · '+(count+1)+' jogador'+(count?'es':'')+' em Codó');
+ }
+ var rebuildTimer=null;
+ function applyEdits(list,first){
+   if(!list||!list.length)return;
+   list.forEach(function(e){
+     if(e.tipo)setB(e.x,e.y,e.z,e.tipo);else blocks.delete(key(e.x,e.y,e.z));
+     if(e.seq>seq)seq=e.seq;
+   });
+   clearTimeout(rebuildTimer);
+   rebuildTimer=setTimeout(function(){rebuild();save()},first?0:120);
+ }
+ function poll(){
+   if(!url)return;
+   fetch(url+(url.indexOf('?')<0?'?':'&')+'desde='+seq+'&id='+encodeURIComponent(id))
+     .then(function(r){return r.json()})
+     .then(function(d){
+       if(!d||!d.ok)throw new Error('resposta');
+       if(!synced){synced=true;generate();applyEdits(d.blocos,true);rebuild();save();
+         msg('🌐 Mundo compartilhado carregado')}
+       else applyEdits(d.blocos,false);
+       if(d.seq>seq)seq=d.seq;
+       online=true;applyPlayers(d.jogadores);
+     })
+     .catch(function(){if(online||!synced){online=false;status('⚠️ Servidor sem resposta · solo por enquanto')}});
+ }
+ function flush(){
+   if(!url||!queue.length)return;
+   var edits=queue.splice(0,queue.length);
+   post({acao:'blocos',id:id,nome:name,edits:edits}).catch(function(){queue=edits.concat(queue)});
+ }
+ function sendPos(){
+   if(!url||!playing)return;
+   post({acao:'posicao',id:id,nome:name,cor:color,
+     x:+player.x.toFixed(2),y:+player.y.toFixed(2),z:+player.z.toFixed(2),yaw:+yaw.toFixed(3)})
+     .catch(function(){});
+ }
+ return {
+   get url(){return url},get name(){return name},get id(){return id},
+   setName:function(n){name=(n||'').trim().slice(0,16)||'Jogador';try{localStorage.setItem('codo-nome',name)}catch(e){}},
+   setUrl:function(u){url=(u||'').trim();try{localStorage.setItem('codo-servidor',url)}catch(e){}seq=0;synced=false},
+   shareLink:function(){return location.origin+location.pathname+(url?'?servidor='+encodeURIComponent(url):'')},
+   sendEdit:function(e){if(!url)return;queue.push(e);clearTimeout(flush._t);flush._t=setTimeout(flush,250)},
+   connect:function(){
+     if(started)return;started=true;
+     if(!url){status('🧱 Codó em Blocos · solo');return}
+     status('🌐 Conectando ao servidor…');
+     post({acao:'entrar',id:id,nome:name,cor:color,x:player.x,y:player.y,z:player.z,yaw:yaw})
+       .then(function(){poll()}).catch(function(){status('⚠️ Servidor sem resposta · solo por enquanto')});
+     pollTimer=setInterval(poll,1400);
+     posTimer=setInterval(sendPos,1400);
+   },
+   tick:function(dt){
+     Object.keys(avatars).forEach(function(k){
+       var a=avatars[k],f=Math.min(1,dt*7);
+       a.grp.position.x+=(a.tx-a.grp.position.x)*f;
+       a.grp.position.y+=(a.ty-a.grp.position.y)*f;
+       a.grp.position.z+=(a.tz-a.grp.position.z)*f;
+       a.grp.rotation.y=a.yaw+Math.PI;
+     });
+   }
+ };
+})();
+
 
 var scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,60,140);
 var camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,260);
@@ -462,8 +596,30 @@ flyBtn.onclick=function(){flying=!flying;velY=0;flyBtn.classList.toggle('on',fly
 var jumpBtn=document.getElementById('jumpBtn');
 jumpBtn.addEventListener('pointerdown',function(e){e.preventDefault();jumpHeld=true});
 ['pointerup','pointerleave','pointercancel'].forEach(function(ev){jumpBtn.addEventListener(ev,function(){jumpHeld=false})});
+var nameInput=document.getElementById('playerName'),serverInput=document.getElementById('serverUrl');
+nameInput.value=Net.name;serverInput.value=Net.url;
+function serverState(){
+ document.getElementById('serverState').textContent=Net.url
+  ?'✅ Servidor salvo. Link para a família entrar direto: '+Net.shareLink()
+  :'Sem servidor: modo solo. Para multiplayer, siga as instruções e cole o link aqui.';
+}
+serverState();
+document.getElementById('saveServer').onclick=function(){
+ Net.setUrl(serverInput.value);serverState();
+ msg(Net.url?'Servidor salvo 🌐':'Servidor removido, modo solo');
+};
 document.getElementById('play').onclick=function(){
- document.getElementById('start').style.display='none';document.getElementById('hud').style.display='block';playing=true;msg('Bem-vindo a Codó!');
+ Net.setName(nameInput.value||'Jogador');
+ if(serverInput.value.trim()!==Net.url)Net.setUrl(serverInput.value);
+ document.getElementById('start').style.display='none';document.getElementById('hud').style.display='block';playing=true;
+ // Horizontal como no vídeo: tela cheia + trava paisagem onde o aparelho permite
+ try{
+   var fs=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+   var lock=function(){try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(function(){})}catch(e){}};
+   if(fs&&fs.then)fs.then(lock).catch(lock);else lock();
+ }catch(e){}
+ Net.connect();
+ msg('Bem-vindo a Codó, '+Net.name+'!');
 };
 document.getElementById('menu').onclick=function(){
  document.getElementById('start').style.display='flex';document.getElementById('hud').style.display='none';playing=false;save();
@@ -505,6 +661,7 @@ function animate(now){
    if(t){highlight.visible=true;highlight.position.set(t.x+.5,t.y+.5,t.z+.5)}else highlight.visible=false;
  }
  if(mats.water&&mats.water.map){mats.water.map.offset.x=(now*0.00004)%1;mats.water.map.offset.y=(now*0.000015)%1}
+ Net.tick(dt);
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
