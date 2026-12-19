@@ -45,7 +45,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;cursor:pointer}
   <div class="card">
     <div class="logo">🧱🌴</div>
     <h1>Codó em Blocos</h1>
-    <p class="sub">Entre pelo arco da BR-316, veja o letreiro EU AMO CODÓ, a Matriz, as praças, a estação antiga e atravesse a passarela do rio Itapecuru.</p>
+    <p class="sub">Explore Codó: avenidas, praças, Matriz, estação, rios Itapecuru e Codozinho, Balneário Cabralzinho, hospital, UPA e Prefeitura.</p>
     <button id="play">▶ Jogar</button>
     <p class="how">🕹️ Joystick para andar · arraste a tela para olhar<br>⛏️ Quebrar · 🧱 Colocar bloco · 🪽 Voar · ⬆ Pular</p>
     <div class="credit">Criado por Jardel da Silva e Silva · Codó/MA</div>
@@ -67,7 +67,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;cursor:pointer}
 <script>
 (function(){
 'use strict';
-var SAVE='codo-blocos-v2-codo-real';
+var SAVE='codo-blocos-v3-codo-detalhada';
 var TYPES={
  grass:{name:'Grama',c:'#43a832',c2:'#2f7d24'},dirt:{name:'Terra',c:'#8a5a33',c2:'#6e4425'},
  stone:{name:'Pedra',c:'#8d949b',c2:'#6d747b'},road:{name:'Rua',c:'#343a40',c2:'#22272c'},
@@ -98,6 +98,24 @@ function palm(x,z){ // babaçu dos cocais: tronco alto e copa em leque
    setB(x+d[0],9,z+d[1],'leaves');setB(x+Math.round(d[0]/2),10,z+Math.round(d[1]/2),'leaves');
  });setB(x,10,z,'leaves');
 }
+function ground(x,z,t){setB(x,0,z,t)}
+function stripX(x1,x2,z,t){for(var x=x1;x<=x2;x++)ground(x,z,t)}
+function stripZ(x,z1,z2,t){for(var z=z1;z<=z2;z++)ground(x,z,t)}
+function lamp(x,z){box(x,1,z,x,4,z,'metal');setB(x,5,z,'yellow')}
+function bench(x,z){box(x,1,z,x+1,1,z,'wood');box(x,2,z,x+1,2,z,'wood')}
+function poleY(x,z){box(x,1,z,x,5,z,'metal');setB(x-1,6,z,'metal');setB(x+1,6,z,'metal');setB(x-1,7,z,'yellow');setB(x+1,7,z,'yellow')}
+function person(x,z,c,y){y=y||1;setB(x,y,z,c);setB(x,y+1,z,'yellow')}
+function car(x,z,c){box(x,1,z,x+3,1,z+1,c);box(x+1,2,z,x+2,2,z+1,'glass');[[x,z],[x+3,z],[x,z+1],[x+3,z+1]].forEach(function(p){setB(p[0],1,p[1],'stone')})}
+function moto(x,z,c){setB(x,1,z,'stone');setB(x+1,1,z,c);setB(x+2,1,z,'stone');person(x+1,z,'blue',2)}
+function boat(x,z,c){box(x,1,z,x+4,1,z+1,'wood');box(x+1,2,z,x+3,2,z+1,c);box(x+2,3,z,x+2,5,z,'wood');setB(x+3,4,z,'white');setB(x+3,5,z,'white')}
+function umbrella(x,z,c){box(x,1,z,x,3,z,'wood');box(x-1,4,z-1,x+1,4,z+1,c);box(x+1,1,z+1,x+2,1,z+1,'white');person(x-1,z+1,'pink')}
+function building(x,z,w,d,h,wall,roof){box(x,1,z,x+w,h,z,wall);box(x,1,z+d,x+w,h,z+d,wall);box(x,1,z,x,h,z+d,wall);box(x+w,1,z,x+w,h,z+d,wall);box(x-1,h+1,z-1,x+w+1,h+1,z+d+1,roof);for(var i=2;i<w;i+=3){setB(x+i,2,z+d,'glass');if(h>3)setB(x+i,4,z+d,'glass')}setB(x+Math.floor(w/2),1,z+d,'wood');setB(x+Math.floor(w/2),2,z+d,'wood')}
+function redCross(x,y,z){setB(x,y,z,'red');setB(x,y+1,z,'red');setB(x,y-1,z,'red');setB(x-1,y,z,'red');setB(x+1,y,z,'red')}
+function ambulance(x,z){box(x,1,z,x+4,2,z+1,'white');box(x+4,1,z,x+5,1,z+1,'white');setB(x+5,2,z,'glass');redCross(x+2,2,z+2);setB(x,3,z,'red');setB(x+1,3,z,'blue')}
+function flag(x,z,c){box(x,1,z,x,7,z,'metal');box(x+1,6,z,x+3,7,z,c)}
+function gazebo(x,z){[[x,z],[x+4,z],[x,z+4],[x+4,z+4]].forEach(function(p){box(p[0],1,p[1],p[0],3,p[1],'white')});box(x-1,4,z-1,x+5,4,z+5,'roof');box(x+1,5,z+1,x+3,5,z+3,'roof');bench(x+1,z+2)}
+function fountain(x,z){box(x,1,z,x+3,1,z+3,'stone');box(x+1,1,z+1,x+2,1,z+2,'water');box(x+1,2,z+1,x+2,3,z+2,'white');setB(x+1,4,z+1,'water');setB(x+2,4,z+2,'water')}
+function fruitStall(x,z,c){stall(x,z,c);['red','yellow','green','orange'].forEach(function(f,i){setB(x+i,3,z,f)})}
 function church(x,z,base,w,d,wall,roof){
  box(x,base,z,x+w,base+5,z,wall);box(x,base,z+d,x+w,base+5,z+d,wall);
  box(x,base,z,x,base+5,z+d,wall);box(x+w,base,z+w,base+5,z+d,wall);
@@ -174,6 +192,97 @@ function generate(){
  // cocais de babaçu espalhados
  [[-40,-28],[-24,-28],[-6,-28],[12,-28],[28,-27],[40,-6],[-40,12],[-14,12],[14,12],[40,14],[-30,27],[4,27],[38,27],[-42,-4],[42,6]].forEach(function(p){palm(p[0],p[1])});
  [[-26,-6],[6,-6],[-24,12],[24,13],[-36,24],[22,27]].forEach(function(p){tree(p[0],p[1])});
+ // ===== CODÓ DETALHADA v3: avenidas, bairros, rios, praças, saúde, esporte =====
+ // Avenidas com calçadas (plaza), faixa central e postes
+ function avenueX(z,x1,x2){stripX(x1,x2,z-1,'plaza');stripX(x1,x2,z,'road');stripX(x1,x2,z+1,'road');stripX(x1,x2,z+2,'plaza');for(var x=x1+2;x<=x2;x+=8){ground(x,z,'yellow');lamp(x,z-1)}}
+ function avenueZ(x,z1,z2){stripZ(x-1,z1,z2,'plaza');stripZ(x,z1,z2,'road');stripZ(x+1,z1,z2,'road');stripZ(x+2,z1,z2,'plaza');for(var z=z1+2;z<=z2;z+=8){ground(x,z,'yellow');lamp(x-1,z)}}
+ avenueX(-15,-42,40); // João Ribeiro
+ avenueX(-19,-42,28); // Maranhão
+ avenueX(2,-42,12);   // Duque de Caxias
+ avenueZ(-22,-21,12); // 1º de Maio
+ avenueZ(31,-21,1);   // Castelo Branco
+ // Augusto Teixeira: canteiro central com postes em Y
+ stripZ(4,-21,12,'plaza');stripZ(5,-21,12,'road');stripZ(6,-21,12,'grass');stripZ(7,-21,12,'road');stripZ(8,-21,12,'plaza');
+ for(var az=-19;az<=11;az+=5){poleY(6,az);tree(6,az+2)}
+ // Praça/Igreja São Sebastião + 17º BPM junto à Augusto Teixeira
+ for(var px=10;px<=20;px++)for(var pz=-13;pz<=-5;pz++)ground(px,pz,'plaza');
+ church(13,-11,1,5,4,'white','blue');fountain(11,-6);bench(17,-6);bench(11,-12);lamp(10,-5);lamp(20,-5);tree(19,-12);tree(10,-12);
+ building(22,-12,7,5,4,'green','stone');flag(21,-6,'green');
+ // Praça do Balão: rotatória com monumento
+ for(var bx=-36;bx<=-26;bx++)for(var bz=-13;bz<=-4;bz++){var bd=Math.hypot(bx+31,bz+8);ground(bx,bz,bd<2.2?'plaza':(bd<4.2?'road':'plaza'))}
+ box(-32,1,-9,-30,1,-7,'stone');box(-31,2,-8,-31,6,-8,'white');setB(-31,7,-8,'yellow');lamp(-36,-4);lamp(-26,-13);bench(-35,-5);tree(-27,-5);
+ // Mercado Central + Praça do Mercado: barracas coloridas de frutas
+ for(var mx=-18;mx<=-4;mx++)for(var mz=-14;mz<=-10;mz++)ground(mx,mz,'plaza');
+ fruitStall(-17,-13,'red');fruitStall(-12,-13,'yellow');fruitStall(-7,-13,'green');fruitStall(-15,-10,'orange');fruitStall(-9,-10,'purple');
+ bench(-5,-10);lamp(-18,-10);lamp(-4,-14);tree(-4,-10);
+ // Detalhe praças existentes: fonte, coreto/quiosque, bancos, iluminação
+ fountain(-8,-11);gazebo(-18,-8);bench(-14,-4);bench(-7,-12);lamp(-19,-4);lamp(-5,-13);
+ gazebo(22,-12);fountain(14,-11);bench(25,-4);lamp(13,-4);lamp(27,-13);
+ bench(20,12);bench(32,12);lamp(16,3);lamp(37,12);stall(17,8,'yellow');
+ // Torre do relógio histórica
+ box(-4,1,-8,-3,10,-7,'brick');box(-5,11,-9,-2,11,-6,'roof');setB(-4,9,-6,'yellow');setB(-3,9,-6,'white');setB(-4,12,-8,'metal');
+ // Fábrica antiga Companhia Manufatureira: prédio tijolo + chaminé
+ building(36,5,6,5,4,'brick','stone');box(41,1,5,42,12,6,'brick');box(40,13,4,43,13,7,'stone');setB(41,14,5,'white');setB(42,15,6,'white');
+ // Prefeitura com bandeiras e praça na frente
+ building(14,-20,9,5,5,'white','blue');flag(12,-14,'green');flag(17,-14,'red');flag(22,-14,'blue');
+ for(var fx=11;fx<=25;fx++)for(var fz=-14;fz<=-13;fz++)ground(fx,fz,'plaza');
+ bench(14,-13);bench(20,-13);lamp(11,-13);lamp(25,-13);fountain(23,-14);
+ // Clube Guarapari com piscina
+ building(-31,-20,7,4,3,'blue','roof');for(var cx2=-31;cx2<=-25;cx2++)for(var cz2=-15;cz2<=-13;cz2++)ground(cx2,cz2,'water');
+ umbrella(-24,-14,'yellow');person(-28,-14,'pink',1);
+ // Escola João Ribeiro
+ building(2,7,8,5,4,'yellow','roof');flag(1,12,'green');bench(4,13);tree(11,12);
+ // Letreiro CODÓ FÉ TRABALHO E FUTURO perto do arco
+ ['green','yellow','blue','white','red','orange'].forEach(function(c,i){box(-30+i*2,1,-18,-29+i*2,2,-18,c)});
+ // Aeroporto Santos Dumont: pista, avião de blocos, hangar
+ for(var ax=34;ax<=42;ax++)for(var azz=-8;azz<=-3;azz++)ground(ax,azz,(azz===-6&&ax%2===0)?'white':'stone');
+ building(35,-2,6,3,3,'metal','blue');box(36,1,-6,40,1,-5,'white');box(38,2,-7,38,2,-4,'blue');setB(40,2,-5,'glass');setB(36,2,-5,'red');
+ // HGM Hospital Geral Municipal Dr. Marcolino Jr (São Francisco)
+ building(-42,5,10,6,6,'white','blue');redCross(-37,5,12);ambulance(-40,13);lamp(-32,12);bench(-33,13);tree(-32,6);
+ // UPA Codó 24h (Rua Santa Rita, Santa Terezinha)
+ building(-18,24,9,4,4,'white','red');redCross(-14,4,29);ambulance(-17,29);lamp(-9,28);
+ // ===== RIOS =====
+ // Rio Itapecuru largo: margens de areia, mata ciliar, orla/calçadão, ponte, barcos, banhistas
+ stripX(-44,43,13,'plaza');for(var ox=-42;ox<=40;ox+=7){lamp(ox,13);if(ox%14===0)bench(ox+2,13)}
+ for(var rx2=-44;rx2<=43;rx2++){ground(rx2,14,'sand');for(var rz=15;rz<=21;rz++)ground(rx2,rz,'water');ground(rx2,22,'sand')}
+ [[-42,13],[-26,22],[-12,22],[2,22],[20,13],[34,22],[42,13]].forEach(function(p){palm(p[0],p[1])});
+ [[-20,22],[12,22],[28,13]].forEach(function(p){tree(p[0],p[1])});
+ box(-6,3,13,-4,3,23,'stone');box(-6,4,13,-6,4,23,'metal');box(-4,4,13,-4,4,23,'metal');
+ [-5].forEach(function(bx2){stripZ(bx2,13,23,'road')});[15,18,21].forEach(function(pz2){box(-6,1,pz2,-4,2,pz2,'stone')});
+ boat(-30,17,'red');boat(14,18,'blue');boat(32,16,'yellow');
+ [[-18,20],[0,16],[22,20],[-38,19]].forEach(function(p){person(p[0],p[1],'pink',1)});
+ // Balneário Cabralzinho: piscinas naturais, barracas, guarda-sol, mesas, peixe assado
+ for(var bx3=-36;bx3<=-24;bx3++)for(var bz3=12;bz3<=14;bz3++)ground(bx3,bz3,'sand');
+ umbrella(-34,13,'red');umbrella(-29,13,'yellow');umbrella(-25,13,'blue');
+ fruitStall(-35,10,'orange');stall(-27,10,'green');person(-31,16,'blue',1);person(-26,18,'pink',1);
+ box(-32,1,12,-31,1,12,'wood');setB(-32,2,12,'orange'); // mesa com peixe assado
+ // Rio Codozinho serpenteando a oeste + Riacho Saco/Água Fria a leste
+ for(var cz3=-21;cz3<=14;cz3++){var wx=-39+Math.round(Math.sin(cz3/4)*1.5);ground(wx-1,cz3,'sand');ground(wx,cz3,'water');ground(wx+1,cz3,'water');ground(wx+2,cz3,'sand')}
+ for(var sz=-21;sz<=14;sz++){var sx=41+Math.round(Math.sin(sz/5));ground(sx-1,sz,'sand');ground(sx,sz,'water');ground(sx+1,sz,'sand')}
+ palm(-42,-2);palm(-36,6);tree(39,-4);palm(43,8);boat(-39,8,'green');person(41,4,'blue',1);
+ // Parque Ambiental do Sucuri / Lagoa do Junco: lago, pista de corrida, trilhas
+ for(var lx=29;lx<=42;lx++)for(var lz=23;lz<=29;lz++){var ld=Math.hypot((lx-36)/5,(lz-26)/2.6);ground(lx,lz,ld<1?'water':(ld<1.45?'road':'grass'))}
+ stripX(29,42,23,'plaza');tree(30,28);tree(42,28);palm(29,25);bench(33,23);lamp(39,23);person(34,24,'red',1);
+ // ===== ESPORTE =====
+ // Centro Olímpico Municipal: ginásio, quadras, beach soccer, pista ciclismo (Trisidela oeste)
+ building(-42,24,8,5,5,'blue','metal');
+ for(var qx=-32;qx<=-24;qx++)for(var qz=24;qz<=28;qz++)ground(qx,qz,(qx===-28||qz===26)?'white':'green');
+ for(var sx2=-22;sx2<=-16;sx2++)for(var sz2=24;sz2<=27;sz2++)ground(sx2,sz2,'sand');
+ setB(-19,1,25,'white');person(-20,26,'red',1);person(-18,25,'blue',1);
+ for(var cyc=0;cyc<16;cyc++){var ca=cyc/16*Math.PI*2;ground(Math.round(-28+Math.cos(ca)*6),Math.round(26+Math.sin(ca)*3),'road')}
+ // Estádio Municipal René Bayma: campo, arquibancada, refletores (leste, margem sul)
+ for(var ex=16;ex<=27;ex++)for(var ez=24;ez<=28;ez++)ground(ex,ez,(ex===21||ez===24||ez===28)?'white':'green');
+ box(16,1,29,27,3,29,'stone');box(16,1,23,27,2,23,'blue');
+ [[15,23],[28,23],[15,29],[28,29]].forEach(function(p){box(p[0],1,p[1],p[0],8,p[1],'metal');box(p[0]-1,9,p[1],p[0]+1,9,p[1],'yellow')});
+ person(20,26,'red',1);person(23,26,'blue',1);setB(21,1,26,'white');
+ // Ginásio Carlos Fernando
+ building(2,24,8,5,5,'orange','metal');flag(1,28,'yellow');
+ // Veículos, motos, postes e fios nas avenidas
+ car(-14,-15,'red');car(12,-19,'blue');car(5,-8,'white');car(-22,6,'yellow');car(18,2,'green');
+ moto(-4,-15,'red');moto(7,0,'blue');moto(-21,-6,'orange');moto(24,-19,'purple');
+ for(var wz=-19;wz<=9;wz+=2)setB(6,7,wz,'metal'); // fios Augusto Teixeira
+ for(var wx2=-30;wx2<=30;wx2+=3)setB(wx2,6,-16,'metal'); // fios João Ribeiro
+ [[-38,-16],[-10,-16],[20,-16],[38,-16]].forEach(function(p){lamp(p[0],p[1])});
 }
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(Array.from(blocks.entries())))}catch(e){}}
 function load(){
@@ -200,7 +309,7 @@ function texture(t){
  g.fillStyle=TYPES[t].c;g.fillRect(0,0,32,32);g.fillStyle=TYPES[t].c2;
  for(var i=0;i<28;i++)g.fillRect((i*13+t.length*7)%32,(i*19+t.length*3)%32,4,4);
  g.strokeStyle='rgba(0,0,0,.22)';g.strokeRect(.5,.5,31,31);
- var tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;return tx;
+ var tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;return tx;
 }
 var geo=new THREE.BoxGeometry(1,1,1), mats={}, worldGroup=new THREE.Group();scene.add(worldGroup);
 Object.keys(TYPES).forEach(function(t){mats[t]=new THREE.MeshLambertMaterial({map:texture(t),transparent:t==='water'||t==='glass',opacity:t==='water'?.78:(t==='glass'?.62:1)})});
@@ -246,6 +355,43 @@ sign('Rio Itapecuru',-12,6,18,'#075985');
 sign('Igreja São Pedro',37,18,-14,'#1e40af');
 sign('BR-316',-20,5,-23,'#111827');
 sign('Trisidela',0,7,26,'#0b6e4f');
+sign('Av. Augusto Teixeira',6,10,-12,'#14532d');
+sign('Av. João Ribeiro',-2,7,-15,'#334155');
+sign('Av. 1º de Maio',-22,7,-8,'#334155');
+sign('Av. Maranhão',0,7,-19,'#334155');
+sign('Av. Castelo Branco',31,7,-10,'#334155');
+sign('Av. Duque de Caxias',-14,7,2,'#334155');
+sign('Aeroporto Santos Dumont',38,8,-5,'#155e75');
+sign('Praça São Sebastião',15,10,-8,'#7c4a03');
+sign('17º BPM',25,9,-9,'#14532d');
+sign('Praça do Balão',-31,10,-8,'#7c2d12');
+sign('Mercado Central',-11,9,-12,'#92400e');
+sign('Praça do Mercado',-11,6,-9,'#92400e');
+sign('Torre do Relógio',-4,15,-8,'#713f12');
+sign('Companhia Manufatureira',39,16,7,'#7c2d12');
+sign('Prefeitura de Codó',18,11,-17,'#1e40af');
+sign('Clube Guarapari',-28,8,-17,'#155e75');
+sign('Escola João Ribeiro',6,9,9,'#854d0e');
+colorSign('CODÓ FÉ TRABALHO E FUTURO',-24,6,-18);
+sign('HGM · Hospital Dr. Marcolino Jr',-37,12,8,'#991b1b');
+sign('UPA Codó 24h',-14,9,26,'#991b1b');
+sign('Balneário Cabralzinho',-30,8,14,'#075985');
+sign('Orla do Itapecuru',-8,7,13,'#075985');
+sign('Rio Codozinho',-39,7,0,'#075985');
+sign('Riacho Saco · Água Fria',41,7,0,'#075985');
+sign('Parque do Sucuri · Lagoa do Junco',36,7,26,'#14532d');
+sign('Centro Olímpico Municipal',-34,10,26,'#1e40af');
+sign('Estádio René Bayma',21,12,26,'#14532d');
+sign('Ginásio Carlos Fernando',6,10,26,'#9a3412');
+sign('Centro',0,8,-6,'#073b2a');
+sign('São Pedro',37,14,-20,'#1e40af');
+sign('São Sebastião',15,13,-14,'#7c4a03');
+sign('Santa Rita',-28,10,-2,'#92400e');
+sign('São Francisco',-37,15,2,'#991b1b');
+sign('São Benedito',24,8,6,'#713f12');
+sign('Codó Novo',-34,8,-20,'#073b2a');
+sign('Nova Jerusalém',38,8,20,'#073b2a');
+sign('Santa Terezinha',-14,12,29,'#991b1b');
 var highlight=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.03,1.03,1.03)),new THREE.LineBasicMaterial({color:0xffffff}));
 highlight.visible=false;scene.add(highlight);
 
@@ -358,6 +504,7 @@ function animate(now){
    var t=target();
    if(t){highlight.visible=true;highlight.position.set(t.x+.5,t.y+.5,t.z+.5)}else highlight.visible=false;
  }
+ if(mats.water&&mats.water.map){mats.water.map.offset.x=(now*0.00004)%1;mats.water.map.offset.y=(now*0.000015)%1}
  renderer.render(scene,camera);
 }
 requestAnimationFrame(animate);
