@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<title>Codó em Blocos</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#87ceeb;color:#fff;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(180deg,rgba(7,54,38,.25),rgba(4,32,24,.78)),linear-gradient(135deg,#19a974,#0b5cad 58%,#f2b705)}
+.card{width:min(520px,100%);text-align:center;background:rgba(5,35,27,.72);border:2px solid rgba(255,255,255,.35);border-radius:28px;padding:28px 22px;box-shadow:0 24px 70px rgba(0,0,0,.4);backdrop-filter:blur(8px)}
+.logo{font-size:54px;line-height:1}
+h1{margin:8px 0 4px;font-size:clamp(36px,9vw,58px);letter-spacing:-1px;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+.sub{margin:0 0 18px;font-size:17px;color:#dff7e9}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;cursor:pointer}
+#play{width:100%;padding:17px;font-size:22px;color:#17300f;background:linear-gradient(#ffe45c,#ffb703);box-shadow:0 6px 0 #9a6a00}
+#play:active{transform:translateY(4px);box-shadow:0 2px 0 #9a6a00}
+.how{margin:16px 0 4px;color:#eafff2;font-size:14px;line-height:1.55}
+.credit{margin-top:14px;font-size:13px;color:#bfe9d2}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;display:none}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;font-weight:300;text-shadow:0 1px 3px #000}
+#top{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;gap:8px}
+.pill{background:rgba(4,35,26,.68);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:8px 12px;font-weight:800;font-size:13px}
+#top button{pointer-events:auto;background:rgba(4,35,26,.78);color:#fff;padding:8px 12px;border:1px solid rgba(255,255,255,.35)}
+#joy{position:absolute;left:22px;bottom:calc(92px + env(safe-area-inset-bottom));width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);pointer-events:auto}
+#stick{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.82);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#actions{position:absolute;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));display:grid;grid-template-columns:64px 64px;gap:10px;pointer-events:auto}
+.act{height:64px;border-radius:50%;background:rgba(5,45,32,.78);color:#fff;border:2px solid rgba(255,255,255,.5);font-size:12px}
+.act.on{background:#ffb703;color:#17300f}
+#palette{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));display:flex;gap:6px;padding:7px;background:rgba(4,35,26,.72);border:1px solid rgba(255,255,255,.35);border-radius:18px;pointer-events:auto;max-width:96vw;overflow-x:auto}
+.slot{width:46px;height:46px;flex:0 0 46px;border-radius:12px;border:3px solid transparent;color:#fff;font-size:9px;text-shadow:0 1px 2px #000;padding:2px}
+.slot.sel{border-color:#fff;transform:translateY(-4px)}
+#msg{position:absolute;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 13px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;white-space:nowrap}
+@media(max-width:560px){#actions{grid-template-columns:58px 58px}.act{height:58px}#joy{width:104px;height:104px}#stick{left:28px;top:28px;width:48px;height:48px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<section id="start">
+  <div class="card">
+    <div class="logo">🧱🌴</div>
+    <h1>Codó em Blocos</h1>
+    <p class="sub">Ande pela praça, veja a igreja, passe no mercado, chegue ao rio Itapecuru — e construa do seu jeito.</p>
+    <button id="play">▶ Jogar</button>
+    <p class="how">🕹️ Joystick para andar · arraste a tela para olhar<br>⛏️ Quebrar · 🧱 Colocar bloco · 🪽 Voar · ⬆ Pular</p>
+    <div class="credit">Criado por Jardel da Silva e Silva · Codó/MA</div>
+  </div>
+</section>
+<div id="hud">
+  <div id="top"><div class="pill">🧱 Codó em Blocos</div><div><button id="reset">Novo mundo</button> <button id="menu">Menu</button></div></div>
+  <div id="cross">+</div><div id="msg"></div>
+  <div id="joy"><div id="stick"></div></div>
+  <div id="actions">
+    <button class="act" id="breakBtn">⛏️<br>Quebrar</button>
+    <button class="act" id="placeBtn">🧱<br>Colocar</button>
+    <button class="act" id="flyBtn">🪽<br>Voar</button>
+    <button class="act" id="jumpBtn">⬆<br>Pular</button>
+  </div>
+  <div id="palette"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var SAVE='codo-blocos-v1';
+var TYPES={
+ grass:{name:'Grama',c:'#43a832',c2:'#2f7d24'},dirt:{name:'Terra',c:'#8a5a33',c2:'#6e4425'},
+ stone:{name:'Pedra',c:'#8d949b',c2:'#6d747b'},road:{name:'Rua',c:'#343a40',c2:'#22272c'},
+ plaza:{name:'Praça',c:'#d9c9a3',c2:'#b8a67f'},sand:{name:'Areia',c:'#ecd28a',c2:'#d4b968'},
+ water:{name:'Água',c:'#1597d6',c2:'#0b6fa8'},wood:{name:'Madeira',c:'#9c6b3f',c2:'#744a29'},
+ leaves:{name:'Folhas',c:'#237a35',c2:'#155c27'},brick:{name:'Tijolo',c:'#b84a35',c2:'#8f3525'},
+ white:{name:'Parede',c:'#f4f1e6',c2:'#d8d2c2'},roof:{name:'Telha',c:'#c2410c',c2:'#93300a'},
+ blue:{name:'Azul',c:'#2563eb',c2:'#1e40af'},yellow:{name:'Amarelo',c:'#facc15',c2:'#ca8a04'},
+ pink:{name:'Rosa',c:'#ec4899',c2:'#be185d'},glass:{name:'Vidro',c:'#a5e8ff',c2:'#67c7e8'}
+};
+var PALETTE=['grass','dirt','stone','brick','wood','white','roof','glass','blue','yellow'];
+var blocks=new Map(), selected='brick', playing=false, flying=false;
+var key=function(x,y,z){return x+','+y+','+z};
+function setB(x,y,z,t){blocks.set(key(x,y,z),t)}
+function getB(x,y,z){return blocks.get(key(x,y,z))}
+function box(x1,y1,z1,x2,y2,z2,t){for(var x=x1;x<=x2;x++)for(var y=y1;y<=y2;y++)for(var z=z1;z<=z2;z++)setB(x,y,z,t)}
+function house(x,z,w,d,wall,roof){
+ box(x,1,z,x+w,3,z,wall);box(x,1,z+d,x+w,3,z+d,wall);box(x,1,z,x,3,z+d,wall);box(x+w,1,z,x+w,3,z+d,wall);
+ box(x-1,4,z-1,x+w+1,4,z+d+1,roof);box(x,5,z,x+w,5,z+d,roof);
+ setB(x+Math.floor(w/2),1,z+d,'wood');setB(x+Math.floor(w/2),2,z+d,'wood');
+ setB(x+1,2,z+d,'glass');setB(x+w-1,2,z+d,'glass');
+}
+function tree(x,z){box(x,1,z,x,3,z,'wood');box(x-1,4,z-1,x+1,5,z+1,'leaves');setB(x,6,z,'leaves')}
+function stall(x,z,color){box(x,1,z,x+3,1,z+1,'wood');[[x,z],[x+3,z],[x,z+1],[x+3,z+1]].forEach(function(p){box(p[0],2,p[1],p[0],3,p[1],'wood')});box(x-1,4,z-1,x+4,4,z+2,color);box(x,2,z,x+3,2,z,'yellow')}
+function generate(){
+ blocks.clear();
+ for(var x=-28;x<=27;x++)for(var z=-20;z<=19;z++){
+   var t='grass';
+   if(z>=15)t='water';else if(z===14)t='sand';
+   if((x>=-2&&x<=1)||(z>=-2&&z<=1&&z<14))t='road';
+   if(x>=-13&&x<=-5&&z>=-11&&z<=-4)t='plaza';
+   setB(x,0,z,t);
+ }
+ // Praça: fonte, bancos e árvores
+ box(-10,1,-9,-8,1,-7,'stone');setB(-9,2,-8,'water');setB(-9,3,-8,'stone');
+ [[-12,-5],[-6,-5],[-12,-10],[-6,-10]].forEach(function(p){tree(p[0],p[1])});
+ box(-12,1,-7,-11,1,-7,'wood');box(-7,1,-7,-6,1,-7,'wood');
+ // Igreja branca com torre e cruz
+ box(-24,1,-16,-16,5,-16,'white');box(-24,1,-9,-16,5,-9,'white');box(-24,1,-16,-24,5,-9,'white');box(-16,1,-16,-16,5,-9,'white');
+ box(-25,6,-17,-15,6,-8,'roof');box(-23,7,-15,-17,7,-10,'roof');
+ box(-21,1,-8,-19,8,-8,'white');box(-22,9,-9,-18,9,-7,'roof');setB(-20,10,-8,'white');setB(-20,11,-8,'white');setB(-21,10,-8,'white');setB(-19,10,-8,'white');
+ setB(-20,1,-9,'wood');setB(-20,2,-9,'wood');setB(-20,3,-9,'wood');setB(-22,3,-9,'glass');setB(-18,3,-9,'glass');
+ // Casas coloridas
+ house(5,-15,6,5,'yellow','roof');house(15,-15,6,5,'pink','blue');house(5,-8,5,4,'white','roof');
+ house(-24,4,6,5,'blue','roof');house(-14,5,5,4,'yellow','roof');house(16,5,6,5,'white','blue');house(6,7,5,4,'pink','roof');
+ // Mercado com barracas
+ stall(6,-13,'roof');stall(12,-13,'blue');stall(18,-8,'yellow');stall(6,3,'blue');
+ // Árvores e margem do rio
+ [[-26,-4],[-6,4],[14,-4],[24,-14],[24,10],[-25,12],[-12,12],[3,12],[12,12],[22,12]].forEach(function(p){tree(p[0],p[1])});
+ box(-28,1,14,27,1,14,'sand');
+}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(Array.from(blocks.entries())))}catch(e){}}
+function load(){
+ try{var raw=localStorage.getItem(SAVE);if(!raw)return false;var arr=JSON.parse(raw);if(!arr||arr.length<100)return false;blocks=new Map(arr);return true}catch(e){return false}
+}
+if(!load()){generate();save()}
+
+// Estrutura pronta para multiplayer futuro: hoje solo, sem prometer online.
+var Net={mode:'solo',connect:function(){},sendEdit:function(){},onEdit:function(){}};
+
+var scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,45,95);
+var camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,200);
+var renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);
+document.getElementById('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x4a7c59,.95));
+var sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(30,50,20);scene.add(sun);
+// nuvens simples
+var cloudMat=new THREE.MeshLambertMaterial({color:0xffffff,transparent:true,opacity:.9});
+for(var ci=0;ci<10;ci++){var cloud=new THREE.Mesh(new THREE.BoxGeometry(6+Math.random()*7,1,3+Math.random()*3),cloudMat);cloud.position.set(-35+Math.random()*70,24+Math.random()*6,-30+Math.random()*55);scene.add(cloud)}
+
+function texture(t){
+ var cv=document.createElement('canvas');cv.width=cv.height=32;var g=cv.getContext('2d');
+ g.fillStyle=TYPES[t].c;g.fillRect(0,0,32,32);g.fillStyle=TYPES[t].c2;
+ for(var i=0;i<28;i++)g.fillRect((i*13+t.length*7)%32,(i*19+t.length*3)%32,4,4);
+ g.strokeStyle='rgba(0,0,0,.22)';g.strokeRect(.5,.5,31,31);
+ var tx=new THREE.CanvasTexture(cv);tx.magFilter=THREE.NearestFilter;return tx;
+}
+var geo=new THREE.BoxGeometry(1,1,1), mats={}, worldGroup=new THREE.Group();scene.add(worldGroup);
+Object.keys(TYPES).forEach(function(t){mats[t]=new THREE.MeshLambertMaterial({map:texture(t),transparent:t==='water'||t==='glass',opacity:t==='water'?.78:(t==='glass'?.62:1)})});
+var dummy=new THREE.Object3D();
+function rebuild(){
+ while(worldGroup.children.length){var old=worldGroup.children.pop();worldGroup.remove(old);if(old.dispose)old.dispose()}
+ var byType={};
+ blocks.forEach(function(t,k){(byType[t]=byType[t]||[]).push(k)});
+ Object.keys(byType).forEach(function(t){
+   var list=byType[t],mesh=new THREE.InstancedMesh(geo,mats[t],list.length);
+   mesh.userData.entries=list;
+   list.forEach(function(k,i){var p=k.split(',');dummy.position.set(+p[0]+.5,+p[1]+.5,+p[2]+.5);dummy.rotation.set(0,0,0);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});
+   mesh.instanceMatrix.needsUpdate=true;worldGroup.add(mesh);
+ });
+}
+rebuild();
+function sign(text,x,y,z,color){
+ var cv=document.createElement('canvas');cv.width=512;cv.height=128;var g=cv.getContext('2d');
+ g.fillStyle=color||'#073b2a';g.beginPath();g.roundRect?g.roundRect(4,4,504,120,24):g.rect(4,4,504,120);g.fill();
+ g.strokeStyle='#fff';g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.font='900 52px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(text,256,66);
+ var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),transparent:true}));
+ sp.position.set(x,y,z);sp.scale.set(7,1.75,1);scene.add(sp);
+}
+sign('CODÓ / MA',0,7,3,'#0b6e4f');sign('Praça',-9,6,-3,'#7c4a03');sign('Igreja',-20,13,-5,'#334155');
+sign('Mercado',12,7,-11,'#9a3412');sign('Rio Itapecuru',0,6,15,'#075985');
+var highlight=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.03,1.03,1.03)),new THREE.LineBasicMaterial({color:0xffffff}));
+highlight.visible=false;scene.add(highlight);
+
+var player=new THREE.Vector3(.5,3,7.5),velY=0,yaw=Math.PI,pitch=-.08,onGround=false;
+var joyVec={x:0,y:0},keys={},jumpHeld=false;
+function groundAt(x,z){
+ var gx=Math.floor(x),gz=Math.floor(z);
+ for(var y=20;y>=0;y--){var t=getB(gx,y,gz);if(t&&t!=='water')return y+1}
+ return 1;
+}
+function target(){
+ var rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(0,0),camera);rc.far=8;
+ var hits=rc.intersectObjects(worldGroup.children);
+ if(!hits.length||hits[0].instanceId===undefined)return null;
+ var k=hits[0].object.userData.entries[hits[0].instanceId],p=k.split(',').map(Number);
+ return {x:p[0],y:p[1],z:p[2],normal:hits[0].face?hits[0].face.normal:new THREE.Vector3(0,1,0)};
+}
+var msgTimer;
+function msg(s){var el=document.getElementById('msg');el.textContent=s;el.style.opacity=1;clearTimeout(msgTimer);msgTimer=setTimeout(function(){el.style.opacity=0},1600)}
+function edit(place){
+ var t=target();if(!t){msg('Aponte para um bloco perto');return}
+ if(place){
+   var x=t.x+Math.round(t.normal.x),y=t.y+Math.round(t.normal.y),z=t.z+Math.round(t.normal.z);
+   if(y<0||y>24||x<-32||x>31||z<-24||z>23){msg('Fora do mundo');return}
+   setB(x,y,z,selected);Net.sendEdit({x:x,y:y,z:z,type:selected});msg(TYPES[selected].name+' colocado');
+ }else{
+   if(t.y===0){msg('O chão da cidade não quebra');return}
+   blocks.delete(key(t.x,t.y,t.z));Net.sendEdit({x:t.x,y:t.y,z:t.z,type:null});msg('Bloco quebrado');
+ }
+ rebuild();save();
+}
+// Paleta
+var pal=document.getElementById('palette');
+PALETTE.forEach(function(t){
+ var b=document.createElement('button');b.className='slot'+(t===selected?' sel':'');b.textContent=TYPES[t].name;
+ b.style.background='linear-gradient(135deg,'+TYPES[t].c+','+TYPES[t].c2+')';
+ b.onclick=function(){selected=t;pal.querySelectorAll('.slot').forEach(function(s){s.classList.remove('sel')});b.classList.add('sel');msg(TYPES[t].name)};
+ pal.appendChild(b);
+});
+// Controles de toque: arrastar olha, joystick anda
+var lookId=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',function(e){lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY});
+addEventListener('pointermove',function(e){
+ if(e.pointerId!==lookId||!playing)return;
+ yaw-=(e.clientX-lastX)*.005;pitch-=(e.clientY-lastY)*.005;pitch=Math.max(-1.35,Math.min(1.35,pitch));lastX=e.clientX;lastY=e.clientY;
+});
+addEventListener('pointerup',function(e){if(e.pointerId===lookId)lookId=null});
+var joy=document.getElementById('joy'),stick=document.getElementById('stick'),joyId=null;
+function joyMove(e){
+ var r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ var dx=e.clientX-cx,dy=e.clientY-cy,len=Math.hypot(dx,dy),max=r.width/2-8;
+ if(len>max){dx*=max/len;dy*=max/len}
+ joyVec.x=dx/max;joyVec.y=dy/max;
+ stick.style.transform='translate('+dx+'px,'+dy+'px)';
+}
+joy.addEventListener('pointerdown',function(e){joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e);e.stopPropagation()});
+joy.addEventListener('pointermove',function(e){if(e.pointerId===joyId)joyMove(e)});
+function joyEnd(e){if(e.pointerId===joyId){joyId=null;joyVec.x=joyVec.y=0;stick.style.transform=''}}
+joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();jumpHeld=true}});
+addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;if(e.key===' ')jumpHeld=false});
+renderer.domElement.addEventListener('click',function(){if(playing&&matchMedia('(pointer:fine)').matches)edit(false)});
+renderer.domElement.addEventListener('contextmenu',function(e){e.preventDefault();if(playing)edit(true)});
+document.getElementById('breakBtn').onclick=function(){edit(false)};
+document.getElementById('placeBtn').onclick=function(){edit(true)};
+var flyBtn=document.getElementById('flyBtn');
+flyBtn.onclick=function(){flying=!flying;velY=0;flyBtn.classList.toggle('on',flying);msg(flying?'Voando 🪽':'Andando no chão')};
+var jumpBtn=document.getElementById('jumpBtn');
+jumpBtn.addEventListener('pointerdown',function(e){e.preventDefault();jumpHeld=true});
+['pointerup','pointerleave','pointercancel'].forEach(function(ev){jumpBtn.addEventListener(ev,function(){jumpHeld=false})});
+document.getElementById('play').onclick=function(){
+ document.getElementById('start').style.display='none';document.getElementById('hud').style.display='block';playing=true;msg('Bem-vindo a Codó!');
+};
+document.getElementById('menu').onclick=function(){
+ document.getElementById('start').style.display='flex';document.getElementById('hud').style.display='none';playing=false;save();
+};
+document.getElementById('reset').onclick=function(){
+ if(confirm('Criar um mundo novo de Codó? Sua construção atual será apagada.')){generate();rebuild();save();player.set(.5,3,7.5);msg('Mundo novo criado')}
+};
+addEventListener('resize',function(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+addEventListener('beforeunload',save);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+
+var last=performance.now(),frame=0;
+function animate(now){
+ requestAnimationFrame(animate);
+ var dt=Math.min(.05,(now-last)/1000);last=now;
+ if(playing){
+   var fwd=(keys.w?1:0)-(keys.s?1:0)-joyVec.y;
+   var side=(keys.d?1:0)-(keys.a?1:0)+joyVec.x;
+   var len=Math.hypot(fwd,side);if(len>1){fwd/=len;side/=len}
+   var speed=flying?11:6.2,sin=Math.sin(yaw),cos=Math.cos(yaw);
+   player.x+=(-sin*fwd+cos*side)*speed*dt;
+   player.z+=(-cos*fwd-sin*side)*speed*dt;
+   player.x=Math.max(-27.4,Math.min(26.4,player.x));player.z=Math.max(-19.4,Math.min(18.4,player.z));
+   var ground=groundAt(player.x,player.z)+1.62;
+   if(flying){
+     if(jumpHeld)player.y+=7*dt;
+     if(keys.shift)player.y-=7*dt;
+     player.y=Math.max(ground,Math.min(28,player.y));
+   }else{
+     velY-=22*dt;player.y+=velY*dt;
+     if(player.y<=ground){player.y=ground;velY=0;onGround=true}else onGround=false;
+     if(jumpHeld&&onGround){velY=8.2;onGround=false}
+   }
+ }
+ camera.position.copy(player);
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ if(playing&&(frame++%4===0)){
+   var t=target();
+   if(t){highlight.visible=true;highlight.position.set(t.x+.5,t.y+.5,t.z+.5)}else highlight.visible=false;
+ }
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
