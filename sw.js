@@ -1,4 +1,4 @@
-const CACHE = 'codo-blocos-v1';
+const CACHE = 'codo-blocos-v2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {
